@@ -20,7 +20,11 @@ Steam and GOG versions have all of these files. The shareware Quake (`pak0.pak` 
 
 ## Online
 
-Open the console (`~`) in any of the three:
+**Quake III Arena:** main menu > **ONLINE**: lobby name, map, players, bots, password and server, then
+HOST A LOBBY, or FIND LOBBIES and click one to join (the page is a new `ui.qvm` in
+`baseq3/zz-quake3-chosen-ui.pk3`, loaded after Quake III's own menus).
+
+**Quake and Quake II** (and Quake III without the menu): open the console (`~`):
 
 ```
 online_host "Friday frags" [map] [players] [bots]   opens a lobby and starts a deathmatch server
@@ -57,7 +61,7 @@ the host needs no open ports. People can join while the game runs.
 ## Next
 
 1. Play it: online games with bots between two machines, in all three.
-2. Menus: an ONLINE page in each game's menu (now only the console).
+2. Menus: an ONLINE page for Quake and Quake II too (Quake III has one).
 3. Dashboard: the hosts' scores and positions on the live page (only the lobbies show now).
 4. Android.
 

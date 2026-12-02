@@ -88,7 +88,47 @@ void CL_Chosen_Init(void)
 
 void CL_Chosen_Frame(void)
 {
+	static char lastLobbies[2048];
+	const char *lobbies;
+	int i;
+
 	Chosen_Frame();
+
+	// for the ONLINE page (q3_ui/ui_chosen.c): the last message and the lobbies
+	if (strcmp(Cvar_VariableString("online_state"), Chosen_State()))
+		Cvar_Set("online_state", Chosen_State());
+	lobbies = Chosen_Lobbies();
+	if (strcmp(lobbies, lastLobbies))
+	{
+		Q_strncpyz(lastLobbies, lobbies, sizeof(lastLobbies));
+		for (i = 0; i < 6; i++)
+		{
+			// name, host, players, max, playing, locked (tabs)  ->  "name<tab>players/max (password)"
+			char line[256], field[6][64];
+			int f = 0, n = 0;
+			const char *p = lobbies;
+			while (*p && n < i)
+				if (*p++ == '\n')
+					n++;
+			memset(field, 0, sizeof(field));
+			while (*p && *p != '\n' && f < 6)
+			{
+				int len = 0;
+				while (*p && *p != '\t' && *p != '\n' && len < 63)
+					field[f][len++] = *p++;
+				while (*p && *p != '\t' && *p != '\n')
+					p++;
+				f++;
+				if (*p == '\t')
+					p++;
+			}
+			if (f >= 4)
+				Com_sprintf(line, sizeof(line), "%s\t%s/%s%s", field[0], field[2], field[3], field[5][0] == '1' ? " (password)" : "");
+			else
+				line[0] = 0;
+			Cvar_Set(va("online_lobby%d", i), line);
+		}
+	}
 }
 
 void CL_Chosen_Shutdown(void)

@@ -20,7 +20,7 @@ jobs:
       - name: Prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential ninja-build unzip libsdl2-dev \
+          sudo apt-get install -y --no-install-recommends build-essential ninja-build unzip zip libsdl2-dev \
             libgl1-mesa-dev libopenal-dev libcurl4-openssl-dev libmad0-dev libvorbis-dev
       - name: Build
         run: sh scripts/build.sh

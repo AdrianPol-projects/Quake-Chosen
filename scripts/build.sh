@@ -44,6 +44,11 @@ cp quake2-3zb2/LICENSE "$OUT/quake2/3zb2/LICENSE-3zb2.txt"
 cmake -S quake3 -B build/quake3 $GEN -DCMAKE_BUILD_TYPE=Release
 cmake --build build/quake3
 cp -r build/quake3/Release/. "$OUT/quake3/"
+# the menus with ONLINE: vm/ui.qvm in a pk3 that loads after Quake III's own
+QVM=$(find build/quake3 -path "*baseq3/vm/ui.qvm" | head -1)
+mkdir -p "$OUT/quake3/baseq3"
+(cd "$(dirname "$QVM")/.." && zip -q "$OUT/quake3/baseq3/zz-quake3-chosen-ui.pk3" vm/ui.qvm)
+rm -rf "$OUT/quake3/baseq3/vm"
 cp quake3/COPYING.txt "$OUT/quake3/"
 
 # ---- Windows: the DLLs from MSYS2 the programs use ----

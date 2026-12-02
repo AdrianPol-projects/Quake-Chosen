@@ -34,6 +34,7 @@ MAIN MENU
 
 #define ID_SINGLEPLAYER			10
 #define ID_MULTIPLAYER			11
+#define ID_CHOSENONLINE			40	// Quake 3 Chosen: ONLINE (ui_chosen.c)
 #define ID_SETUP				12
 #define ID_DEMOS				13
 #define ID_CINEMATICS			14
@@ -50,6 +51,7 @@ typedef struct {
 
 	menutext_s		singleplayer;
 	menutext_s		multiplayer;
+	menutext_s		online;
 	menutext_s		setup;
 	menutext_s		demos;
 	menutext_s		cinematics;
@@ -102,6 +104,10 @@ void Main_MenuEvent (void* ptr, int event) {
 
 	case ID_MULTIPLAYER:
 		UI_ArenaServersMenu();
+		break;
+
+	case ID_CHOSENONLINE:
+		UI_ChosenMenu();
 		break;
 
 	case ID_SETUP:
@@ -333,6 +339,17 @@ void UI_MainMenu( void ) {
 	s_main.multiplayer.style				= style;
 
 	y += MAIN_MENU_VERTICAL_SPACING;
+	s_main.online.generic.type			= MTYPE_PTEXT;
+	s_main.online.generic.flags			= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
+	s_main.online.generic.x				= 320;
+	s_main.online.generic.y				= y;
+	s_main.online.generic.id			= ID_CHOSENONLINE;
+	s_main.online.generic.callback		= Main_MenuEvent;
+	s_main.online.string				= "ONLINE";
+	s_main.online.color					= color_red;
+	s_main.online.style					= style;
+
+	y += MAIN_MENU_VERTICAL_SPACING;
 	s_main.setup.generic.type				= MTYPE_PTEXT;
 	s_main.setup.generic.flags				= QMF_CENTER_JUSTIFY|QMF_PULSEIFFOCUS;
 	s_main.setup.generic.x					= 320;
@@ -405,6 +422,7 @@ void UI_MainMenu( void ) {
 
 	Menu_AddItem( &s_main.menu,	&s_main.singleplayer );
 	Menu_AddItem( &s_main.menu,	&s_main.multiplayer );
+	Menu_AddItem( &s_main.menu,	&s_main.online );
 	Menu_AddItem( &s_main.menu,	&s_main.setup );
 	Menu_AddItem( &s_main.menu,	&s_main.demos );
 	Menu_AddItem( &s_main.menu,	&s_main.cinematics );

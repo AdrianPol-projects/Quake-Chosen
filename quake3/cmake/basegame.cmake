@@ -106,6 +106,7 @@ set(UI_SOURCES
     ${SOURCE_DIR}/q3_ui/ui_sound.c
     ${SOURCE_DIR}/q3_ui/ui_sparena.c
     ${SOURCE_DIR}/q3_ui/ui_specifyserver.c
+    ${SOURCE_DIR}/q3_ui/ui_chosen.c
     ${SOURCE_DIR}/q3_ui/ui_splevel.c
     ${SOURCE_DIR}/q3_ui/ui_sppostgame.c
     ${SOURCE_DIR}/q3_ui/ui_spskill.c

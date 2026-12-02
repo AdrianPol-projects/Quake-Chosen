@@ -415,6 +415,8 @@ extern void SpecifyLeague_Cache( void );
 // ui_specifyserver.c
 //
 extern void UI_SpecifyServerMenu( void );
+// Quake 3 Chosen: the ONLINE page
+extern void UI_ChosenMenu( void );
 extern void SpecifyServer_Cache( void );
 
 //

@@ -11,7 +11,7 @@ WIN=$1
 rm -rf "$OUT"
 mkdir -p "$OUT/quake1" "$OUT/quake2/3zb2" "$OUT/quake3"
 JOBS=${JOBS:-4}
-GEN="-G Ninja"
+GEN="-G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5"  # 3ZB2 still asks for an old CMake
 
 # ---- Quake 1 ----
 cd "$ROOT/quake1/Quake"

@@ -29,6 +29,7 @@
  * =======================================================================
  */
 
+#include "../../../../common/chosen/chosen_online.h"
 #include <ctype.h>
 #include "../header/client.h"
 #include "../input/header/gyro.h"
@@ -712,6 +713,14 @@ static menuaction_s s_join_network_server_action;
 static menuaction_s s_start_network_server_action;
 static menuaction_s s_player_setup_action;
 static menuaction_s s_customize_options_action;
+static menuaction_s s_chosen_online_action;
+static void M_Menu_Chosen_f(void);
+
+static void
+ChosenOnlineFunc(void *unused)
+{
+	M_Menu_Chosen_f();
+}
 
 static void
 PlayerSetupFunc(void *unused)
@@ -779,6 +788,15 @@ Multiplayer_MenuInit(void)
 	Menu_AddItem(&s_multiplayer_menu, (void *)&s_player_setup_action);
 	Menu_AddItem(&s_multiplayer_menu, (void *)&s_customize_options_action);
 
+	/* Quake 2 Chosen: online lobbies through the relay */
+	s_chosen_online_action.generic.type = MTYPE_ACTION;
+	s_chosen_online_action.generic.flags = QMF_LEFT_JUSTIFY;
+	s_chosen_online_action.generic.x = 0;
+	s_chosen_online_action.generic.y = 40;
+	s_chosen_online_action.generic.name = " online lobbies";
+	s_chosen_online_action.generic.callback = ChosenOnlineFunc;
+	Menu_AddItem(&s_multiplayer_menu, (void *)&s_chosen_online_action);
+
 	Menu_SetStatusBar(&s_multiplayer_menu, NULL);
 
 	Menu_Center(&s_multiplayer_menu);
@@ -792,6 +810,181 @@ M_Menu_Multiplayer_f(void)
 	s_multiplayer_menu.key  = Default_MenuKey;
 
 	M_PushMenu(&s_multiplayer_menu);
+}
+
+/*
+ * ONLINE LOBBIES (Quake 2 Chosen, MIT license, see common/chosen/LICENSE):
+ * runs the online_* commands (client/cl_chosen.c) and lists the lobbies
+ */
+
+#define CHOSEN_LOBBIES 8
+
+static menuframework_s s_chosen_menu;
+static menulist_s s_chosen_map, s_chosen_players, s_chosen_bots;
+static menuaction_s s_chosen_host, s_chosen_find, s_chosen_leave;
+static menuaction_s s_chosen_lobby[CHOSEN_LOBBIES];
+static char s_chosen_lobbytext[CHOSEN_LOBBIES][48];
+static char s_chosen_lobbyname[CHOSEN_LOBBIES][32];
+
+static const char *chosen_maps[] = { "q2dm1", "q2dm2", "q2dm3", "q2dm4", "q2dm5", "q2dm6", "q2dm7", "q2dm8", "base1", 0 };
+static const char *chosen_numbers[] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", 0 };
+
+static void
+ChosenHostFunc(void *unused)
+{
+	Cbuf_AddText(va("online_host \"%s\" %s %d %d\n", Cvar_VariableString("name"), chosen_maps[s_chosen_map.curvalue],
+		s_chosen_players.curvalue < 2 ? 2 : s_chosen_players.curvalue, s_chosen_bots.curvalue));
+	M_ForceMenuOff();
+}
+
+static void
+ChosenFindFunc(void *unused)
+{
+	Cbuf_AddText("online_list\n");
+}
+
+static void
+ChosenLeaveFunc(void *unused)
+{
+	Cbuf_AddText("online_leave\n");
+}
+
+static void
+ChosenJoinFunc(void *self)
+{
+	int i = (int)((menuaction_s *)self - s_chosen_lobby);
+
+	if (i >= 0 && i < CHOSEN_LOBBIES && s_chosen_lobbyname[i][0])
+	{
+		Cbuf_AddText(va("online_join \"%s\"\n", s_chosen_lobbyname[i]));
+		M_ForceMenuOff();
+	}
+}
+
+/* the lobbies of the last list: name, host, players, max, playing, locked (tabs), a line each */
+static void
+Chosen_ReadLobbies(void)
+{
+	const char *p = Chosen_Lobbies();
+	int i;
+
+	for (i = 0; i < CHOSEN_LOBBIES; i++)
+	{
+		char field[4][32];
+		int f;
+
+		memset(field, 0, sizeof(field));
+		for (f = 0; f < 4 && *p && *p != '\n'; f++)
+		{
+			int len = 0;
+			while (*p && *p != '\t' && *p != '\n')
+			{
+				if (len < 31)
+					field[f][len++] = *p;
+				p++;
+			}
+			if (*p == '\t')
+				p++;
+		}
+		while (*p && *p != '\n')
+			p++;
+		if (*p == '\n')
+			p++;
+		Q_strlcpy(s_chosen_lobbyname[i], field[0], sizeof(s_chosen_lobbyname[i]));
+		if (field[0][0])
+		{
+			Com_sprintf(s_chosen_lobbytext[i], sizeof(s_chosen_lobbytext[i]), " %s  %s/%s", field[0], field[2], field[3]);
+			s_chosen_lobby[i].generic.flags = QMF_LEFT_JUSTIFY;
+		}
+		else
+		{
+			s_chosen_lobbytext[i][0] = 0;
+			s_chosen_lobby[i].generic.flags = QMF_LEFT_JUSTIFY | QMF_GRAYED;
+		}
+	}
+}
+
+static void
+Chosen_MenuDraw(menuframework_s *m)
+{
+	Chosen_ReadLobbies();
+	Default_MenuDraw(m);
+	Menu_DrawString(m->x - 120 * SCR_GetMenuScale(), m->y + 190 * SCR_GetMenuScale(), Chosen_State());
+}
+
+static void
+M_Menu_Chosen_f(void)
+{
+	int i;
+	static qboolean init;
+
+	s_chosen_menu.x = (int)(viddef.width * 0.50f) - 64 * SCR_GetMenuScale();
+	s_chosen_menu.nitems = 0;
+	s_chosen_menu.banner = "m_banner_multiplayer";
+
+	s_chosen_map.generic.type = MTYPE_SPINCONTROL;
+	s_chosen_map.generic.x = 0;
+	s_chosen_map.generic.y = 0;
+	s_chosen_map.generic.name = "map";
+	s_chosen_map.itemnames = chosen_maps;
+	s_chosen_players.generic.type = MTYPE_SPINCONTROL;
+	s_chosen_players.generic.x = 0;
+	s_chosen_players.generic.y = 10;
+	s_chosen_players.generic.name = "players";
+	s_chosen_players.itemnames = chosen_numbers;
+	s_chosen_bots.generic.type = MTYPE_SPINCONTROL;
+	s_chosen_bots.generic.x = 0;
+	s_chosen_bots.generic.y = 20;
+	s_chosen_bots.generic.name = "bots (3ZB2)";
+	s_chosen_bots.itemnames = chosen_numbers;
+	if (!init)
+	{
+		s_chosen_players.curvalue = 8;
+		s_chosen_bots.curvalue = 3;
+		init = true;
+	}
+
+	s_chosen_host.generic.type = MTYPE_ACTION;
+	s_chosen_host.generic.flags = QMF_LEFT_JUSTIFY;
+	s_chosen_host.generic.x = 0;
+	s_chosen_host.generic.y = 40;
+	s_chosen_host.generic.name = " host a lobby";
+	s_chosen_host.generic.callback = ChosenHostFunc;
+	s_chosen_find.generic.type = MTYPE_ACTION;
+	s_chosen_find.generic.flags = QMF_LEFT_JUSTIFY;
+	s_chosen_find.generic.x = 0;
+	s_chosen_find.generic.y = 50;
+	s_chosen_find.generic.name = " find lobbies";
+	s_chosen_find.generic.callback = ChosenFindFunc;
+	s_chosen_leave.generic.type = MTYPE_ACTION;
+	s_chosen_leave.generic.flags = QMF_LEFT_JUSTIFY;
+	s_chosen_leave.generic.x = 0;
+	s_chosen_leave.generic.y = 60;
+	s_chosen_leave.generic.name = " leave the lobby";
+	s_chosen_leave.generic.callback = ChosenLeaveFunc;
+
+	Menu_AddItem(&s_chosen_menu, (void *)&s_chosen_map);
+	Menu_AddItem(&s_chosen_menu, (void *)&s_chosen_players);
+	Menu_AddItem(&s_chosen_menu, (void *)&s_chosen_bots);
+	Menu_AddItem(&s_chosen_menu, (void *)&s_chosen_host);
+	Menu_AddItem(&s_chosen_menu, (void *)&s_chosen_find);
+	Menu_AddItem(&s_chosen_menu, (void *)&s_chosen_leave);
+	for (i = 0; i < CHOSEN_LOBBIES; i++)
+	{
+		s_chosen_lobby[i].generic.type = MTYPE_ACTION;
+		s_chosen_lobby[i].generic.flags = QMF_LEFT_JUSTIFY | QMF_GRAYED;
+		s_chosen_lobby[i].generic.x = 0;
+		s_chosen_lobby[i].generic.y = 80 + i * 10;
+		s_chosen_lobby[i].generic.name = s_chosen_lobbytext[i];
+		s_chosen_lobby[i].generic.callback = ChosenJoinFunc;
+		Menu_AddItem(&s_chosen_menu, (void *)&s_chosen_lobby[i]);
+	}
+
+	s_chosen_menu.draw = Chosen_MenuDraw;
+	s_chosen_menu.key = Default_MenuKey;
+	Menu_Center(&s_chosen_menu);
+	Cbuf_AddText("online_list\n");
+	M_PushMenu(&s_chosen_menu);
 }
 
 /*

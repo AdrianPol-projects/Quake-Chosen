@@ -1,0 +1,71 @@
+# Quake Chosen
+
+**Quake, Quake II and Quake III Arena with online lobbies through a server of their own (no port
+forwarding) and bots**: the idea of [NotBlood Chosen](https://github.com/AdrianPol-projects/NotBlood-Chosen),
+Duke3D Chosen and Half-Life Chosen, for the three Quakes.
+
+The three games have three different engines, so Quake Chosen is three programs in one download, each
+built on the best maintained source port of its game. They share the lobby code
+(`common/chosen/`, the same relay protocol as every Chosen port) and the public server
+**quake.pi-mole.com** (live view of the games in the browser); a lobby only lists games of the same
+Quake and game folder.
+
+| | Engine | Bots | Your game files |
+| --- | --- | --- | --- |
+| `quake1/` | [QuakeSpasm](https://github.com/sezero/quakespasm) 0.97 | new, in the engine (`quake1/Quake/ch_bot.c`): they work with id1 and with mods | `id1/pak0.pak`, `pak1.pak` next to `quakespasm` |
+| `quake2/` | [Yamagi Quake II](https://github.com/yquake2/yquake2) | [3rd Zigock Bot II](https://github.com/yquake2/3zb2) (game folder `3zb2`, included) | `baseq2/pak0.pak` ... |
+| `quake3/` | [ioquake3](https://github.com/ioquake/ioq3) | Quake III's own bots | `baseq3/pak0.pk3` ... `pak8.pk3` |
+
+Steam and GOG versions have all of these files. The shareware Quake (`pak0.pak` only) works for Quake 1.
+
+## Online
+
+Open the console (`~`) in any of the three:
+
+```
+online_host "Friday frags" [map] [players] [bots]   opens a lobby and starts a deathmatch server
+                                                    (Quake: dm4, Quake II: q2dm1, Quake III: q3dm17)
+online_join "Friday frags"      joins it through the relay
+online_list                     the open lobbies of this game
+online_say hi                   chat to everybody in the lobby
+online_leave, online_status
+online_server ADDRESS           your own relay (empty: the public quake.pi-mole.com)
+online_key KEY                  its key; online_password PW for a private lobby
+```
+
+The game's UDP traffic travels through the relay (NotBlood Chosen's `server/`, see its SERVER.md), so
+the host needs no open ports. People can join while the game runs.
+
+## Bots
+
+- **Quake:** `bot_quota N` keeps N bots in the game (also after a map change; a player who joins a full
+  game takes a bot's place), `bot_skill 0-3`, `bot_add`, `bot_kick`. They pick the weapon for the
+  distance, aim with errors that shrink with skill, strafe, jump, swim, avoid lava, slime and pits,
+  pick up weapons, ammo, health and armor, follow you in co-op and come back after dying. Tested on a
+  headless server with the shareware data: they roam, fight and survive map changes.
+- **Quake II:** the 3ZB2 bots: `sv spb N` adds N, `sv rmb N` removes them (route files for the id maps
+  are in `3zb2/chdtm`). `online_host` with bots starts the `3zb2` game; players who join switch to it
+  by themselves.
+- **Quake III:** `addbot NAME SKILL` or `bot_minplayers N`; `online_host` with bots sets
+  `bot_minplayers`, so bots leave as people come.
+
+> **Status: test builds** (Windows x64, Linux x86_64) from `.github/workflows/build.yml`
+> (`scripts/build.sh`); versions are on [Releases](https://github.com/AdrianPol-projects/Quake-Chosen/releases).
+> The lobby code is tested against a real relay on every build; the Quake 1 bots ran on a headless
+> server; nothing has been played online between two machines yet.
+
+## Next
+
+1. Play it: online games with bots between two machines, in all three.
+2. Menus: an ONLINE page in each game's menu (now only the console).
+3. Dashboard: the hosts' scores and positions on the live page (only the lobbies show now).
+4. Android.
+
+## Licenses
+
+QuakeSpasm, Yamagi Quake II and ioquake3: GPL 2 (their `LICENSE`/`COPYING` files). 3ZB2: id
+Software's Limited Program Source Code License (`quake2-3zb2/LICENSE`). Quake Chosen's own files: MIT
+(`common/chosen/LICENSE`). No game data is included. Quake is a trademark of id Software; this project
+isn't made or endorsed by id Software.
+
+Upstream versions: `REVISIONS`.

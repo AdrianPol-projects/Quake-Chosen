@@ -1,0 +1,6 @@
+/build/
+/out/
+*.o
+*.d
+quake1/Quake/quakespasm
+quake1/Quake/quakespasm.exe

@@ -599,10 +599,14 @@ void M_Save_Key (int k)
 }
 
 //=============================================================================
+/* Quake 1 Chosen: ONLINE LOBBIES (included here for the menu's drawing helpers) */
+#include "ch_menu.c"
+
+//=============================================================================
 /* MULTIPLAYER MENU */
 
 int	m_multiplayer_cursor;
-#define	MULTIPLAYER_ITEMS	3
+#define	MULTIPLAYER_ITEMS	4	// Quake 1 Chosen: + ONLINE LOBBIES
 
 
 void M_Menu_MultiPlayer_f (void)
@@ -627,6 +631,7 @@ void M_MultiPlayer_Draw (void)
 	f = (int)(realtime * 10)%6;
 
 	M_DrawTransPic (54, 32 + m_multiplayer_cursor * 20,Draw_CachePic( va("gfx/menudot%i.lmp", f+1 ) ) );
+	M_Print (74, 32 + 3 * 20 + 6, "ONLINE LOBBIES");
 
 	if (ipxAvailable || tcpipAvailable)
 		return;
@@ -673,6 +678,10 @@ void M_MultiPlayer_Key (int key)
 
 		case 2:
 			M_Menu_Setup_f ();
+			break;
+
+		case 3:
+			M_Menu_Chosen_f ();
 			break;
 		}
 	}
@@ -2613,6 +2622,10 @@ void M_Draw (void)
 		M_MultiPlayer_Draw ();
 		break;
 
+	case m_chosen:
+		M_Chosen_Draw ();
+		break;
+
 	case m_setup:
 		M_Setup_Draw ();
 		break;
@@ -2699,6 +2712,10 @@ void M_Keydown (int key)
 
 	case m_multiplayer:
 		M_MultiPlayer_Key (key);
+		return;
+
+	case m_chosen:
+		M_Chosen_Key (key);
 		return;
 
 	case m_setup:

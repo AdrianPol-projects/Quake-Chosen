@@ -218,6 +218,7 @@ GLOBJS = \
 
 OBJS = strlcat.o \
 	ch_bot.o \
+	ch_coop.o \
 	ch_online.o \
 	chosen_online.o \
 	netrelay.o \

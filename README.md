@@ -46,6 +46,15 @@ online_key KEY                  its key; online_password PW for a private lobby
 The game's UDP traffic travels through the relay (NotBlood Chosen's `server/`, see its SERVER.md), so
 the host needs no open ports. People can join while the game runs.
 
+## Co-op saves
+
+- **Quake:** in a co-op network game SAVE (the menu or `save name`) writes `name.coop` with the map and
+  every player's carried gear (Quake's own level-change data, so mods work too). `load name` starts that
+  map again (the players already in the game stay connected) and everybody who was in the save gets
+  their gear back when they spawn, also players who join later.
+- **Quake II:** Yamagi Quake II saves co-op games itself (`save`/`load`, the menus).
+- **Quake III:** has no co-op.
+
 ## Bots
 
 - **Quake:** `bot_quota N` keeps N bots in the game (also after a map change; a player who joins a full

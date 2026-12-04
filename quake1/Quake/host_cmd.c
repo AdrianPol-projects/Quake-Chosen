@@ -1101,6 +1101,12 @@ static void Host_Savegame_f (void)
 
 	if (svs.maxclients != 1)
 	{
+		// Quake 1 Chosen: a co-op network game saves everybody's gear (ch_coop.c)
+		if (CH_CoopActive () && Cmd_Argc () == 2)
+		{
+			CH_CoopSave (Cmd_Argv (1));
+			return;
+		}
 		Con_Printf ("Can't save multiplayer games.\n");
 		return;
 	}
@@ -1193,6 +1199,10 @@ static void Host_Loadgame_f (void)
 		Con_Printf ("load <savename> : load a game\n");
 		return;
 	}
+
+	// Quake 1 Chosen: a co-op save (ch_coop.c) starts its map again with everybody's gear
+	if (CH_CoopLoad (Cmd_Argv (1)))
+		return;
 	
 	if (strstr(Cmd_Argv(1), ".."))
 	{
@@ -1707,6 +1717,8 @@ static void Host_Spawn_f (void)
 		ent->v.colormap = NUM_FOR_EDICT(ent);
 		ent->v.team = (host_client->colors & 15) + 1;
 		ent->v.netname = PR_SetEngineString(host_client->name);
+
+		CH_CoopSpawn (host_client);	// Quake 1 Chosen: the gear of a co-op save
 
 		// copy spawn parms out of the client_t
 		for (i=0 ; i< NUM_SPAWN_PARMS ; i++)

@@ -251,6 +251,10 @@ void CH_BotRun (client_t *cl);
 qboolean CH_BotMakeRoom (void);
 void CH_OnlineInit (void);
 void CH_OnlineFrame (void);
-extern int chosen_tunnel_port;	// the relay tunnel's local port this client connected to (0: none)
+extern int chosen_tunnel_port;
+qboolean CH_CoopActive (void);
+void CH_CoopSave (const char *name);
+qboolean CH_CoopLoad (const char *name);
+void CH_CoopSpawn (client_t *cl);	// the relay tunnel's local port this client connected to (0: none)
 
 #endif	/* QUAKE_SERVER_H */

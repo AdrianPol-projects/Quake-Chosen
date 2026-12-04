@@ -474,7 +474,7 @@ void M_Menu_Save_f (void)
 		return;
 	if (cl.intermission)
 		return;
-	if (svs.maxclients != 1)
+	if (svs.maxclients != 1 && !CH_CoopActive ())	// Quake 1 Chosen: co-op saves
 		return;
 	m_entersound = true;
 	m_state = m_save;

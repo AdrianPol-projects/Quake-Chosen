@@ -55,9 +55,34 @@ jobs:
           path: QuakeChosen-windows-x64.zip
           if-no-files-found: error
 
+  # the web version (the relay serves it at /play/): Quake III for now
+  web:
+    name: Web (WebAssembly)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.15
+      - name: Build
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build zip
+          emcmake cmake -S quake3 -B build/q3web -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build build/q3web
+          OUT=build/q3web/Release
+          ls -la $OUT $OUT/baseq3/vm || true
+          (cd $OUT/baseq3 && zip -q ../zz-quake3-chosen-ui.pk3 vm/ui.qvm)
+          VERSION=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"//p' quake3/code/client/cl_chosen.c)
+          sh common/web/build-site.sh "$PWD/out/web" web/quake3.js "$VERSION" "$PWD/QuakeChosen-$VERSION-web.zip"             $OUT/ioquake3.js $OUT/ioquake3.wasm $OUT/zz-quake3-chosen-ui.pk3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quake-chosen-web
+          path: QuakeChosen-*-web.zip
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, lobby-test]
+    needs: [windows, lobby-test, web]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,6 +1,6 @@
 Quake Chosen's own code is under the MIT license: the files in this folder (chosen_online, netrelay,
 test/), quake1/Quake/ch_bot.c, ch_online.c and ch_menu.c, quake3/code/q3_ui/ui_chosen.c, quake2/src/client/cl_chosen.c (and the ONLINE LOBBIES part of quake2/src/client/menu/menu.c) and
-quake3/code/client/cl_chosen.c. The engines keep their own licenses (GPL 2; 3ZB2: id's limited
+quake3/code/client/cl_chosen.c and both sv_chosen.c. The engines keep their own licenses (GPL 2; 3ZB2: id's limited
 source license).
 
 MIT License

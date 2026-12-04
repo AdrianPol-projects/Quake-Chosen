@@ -39,7 +39,7 @@ DEBUG ?= 0
 # ---------------------------
 
 CC ?= gcc
-LINKER = $(CC)
+LINKER = em++
 
 STRIP ?= strip
 PKG_CONFIG ?= pkg-config
@@ -65,14 +65,14 @@ define do_strip
 	$(call cmd_strip,$(1));
 endef
 endif
-USE_FLAGS=-pthread --use-port=sdl2 --use-port=zlib --use-port=vorbis -O3
-CFLAGS+=$(USE_FLAGS) -I/src/deps/gl4es/include -DUSE_SDL2 -DSDL_FRAMEWORK
-LDFLAGS+= $(USE_FLAGS) -sFULL_ES2 /src/deps/gl4es/lib/libGL.a \
+USE_FLAGS=--use-port=sdl2 --use-port=zlib --use-port=vorbis -O3
+CFLAGS+=$(USE_FLAGS) -I$(GL4ES)/include -DUSE_SDL2 -DSDL_FRAMEWORK
+LDFLAGS+= $(USE_FLAGS) -sFULL_ES2 $(GL4ES)/lib/libGL.a \
 	-sASYNCIFY -sASYNCIFY_STACK_SIZE=32768 -sSTACK_SIZE=512kb \
 	-sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=256mb -sMEMORY_GROWTH_LINEAR_STEP=64mb \
-	-sENVIRONMENT=web,worker -sPTHREAD_POOL_SIZE=4 -Wno-pthreads-mem-growth -sMODULARIZE \
+	-sENVIRONMENT=web -sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=quakespasm -lwebsocket.js \
 	-lidbfs.js -sCASE_INSENSITIVE_FS=1 \
-	-sEXPORT_ALL -sEXPORTED_RUNTIME_METHODS=callMain,addRunDependency,removeRunDependency \
+	-sEXPORT_ALL -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,callMain,addRunDependency,removeRunDependency \
 	-sEXIT_RUNTIME
 
 ifneq ($(VORBISLIB),vorbis)
@@ -193,6 +193,11 @@ GLOBJS = \
 	gl_model.o
 
 OBJS = strlcat.o \
+	ch_bot.o \
+	ch_online.o \
+	chosen_online.o \
+	netrelay.o \
+	webnet.o \
 	strlcpy.o \
 	$(GLOBJS) \
 	$(SYSOBJ_INPUT) \
@@ -243,6 +248,10 @@ OBJS = strlcat.o \
 
 DEFAULT_TARGET = quakespasm
 all: $(DEFAULT_TARGET)
+
+# Quake 1 Chosen: the relay client and lobbies (C++, common/chosen, MIT license)
+%.o:	../../common/chosen/%.cpp
+	em++ $(DFLAGS) -c -O2 -std=c++17 -o $@ $<
 
 %.o:	%.c
 	$(CC) $(DFLAGS) -c $(CFLAGS) $(SDL_CFLAGS) -o $@ $<

@@ -37,6 +37,24 @@ static in_addr_t	myAddr;
 
 //=============================================================================
 
+#ifdef __EMSCRIPTEN__
+/*
+Quake 1 Chosen, web version: browsers can't send UDP. Sockets are the in-page virtual UDP of
+common/chosen/webnet.cpp, where the relay tunnel (netrelay.cpp, a WebSocket) picks the datagrams up:
+every address is 127.0.0.1, only the port counts.
+*/
+#include "../../common/chosen/webnet.h"
+
+static void Web_Addr (struct qsockaddr *addr, uint16_t port)
+{
+	struct sockaddr_in *a = (struct sockaddr_in *)addr;
+	memset (addr, 0, sizeof(struct qsockaddr));
+	a->sin_family = AF_INET;
+	a->sin_addr.s_addr = htonl (INADDR_LOOPBACK);
+	a->sin_port = htons (port);
+}
+#endif
+
 sys_socket_t UDP_Init (void)
 {
 	int	err, i;
@@ -162,6 +180,18 @@ sys_socket_t UDP_OpenSocket (int port)
 	int _true = 1;
 	int err;
 
+#ifdef __EMSCRIPTEN__
+	newsocket = vnet_socket ();
+	if (newsocket < 0 || vnet_bind (newsocket, (uint16_t)port) != 0)
+	{
+		if (newsocket >= 0)
+			vnet_close (newsocket);
+		Con_SafePrintf ("UDP_OpenSocket: port %d is taken\n", port);
+		return INVALID_SOCKET;
+	}
+	return newsocket;
+#endif
+
 	if ((newsocket = socket (PF_INET, SOCK_DGRAM, IPPROTO_UDP)) == INVALID_SOCKET)
 	{
 		err = SOCKETERRNO;
@@ -192,6 +222,10 @@ int UDP_CloseSocket (sys_socket_t socketid)
 {
 	if (socketid == net_broadcastsocket)
 		net_broadcastsocket = 0;
+#ifdef __EMSCRIPTEN__
+	vnet_close (socketid);
+	return 0;
+#endif
 	return closesocket (socketid);
 }
 
@@ -269,6 +303,9 @@ sys_socket_t UDP_CheckNewConnections (void)
 
 	if (net_acceptsocket == INVALID_SOCKET)
 		return INVALID_SOCKET;
+#ifdef __EMSCRIPTEN__
+	return vnet_pending (net_acceptsocket) ? net_acceptsocket : INVALID_SOCKET;
+#endif
 
 	if (ioctl (net_acceptsocket, FIONREAD, &available) == -1)
 	{
@@ -289,6 +326,15 @@ int UDP_Read (sys_socket_t socketid, byte *buf, int len, struct qsockaddr *addr)
 	socklen_t addrlen = sizeof(struct qsockaddr);
 	int ret;
 
+#ifdef __EMSCRIPTEN__
+	{
+		uint16_t from = 0;
+		ret = vnet_recvfrom (socketid, &from, buf, len);
+		if (ret > 0)
+			Web_Addr (addr, from);
+		return ret;
+	}
+#endif
 	ret = recvfrom (socketid, buf, len, 0, (struct sockaddr *)addr, &addrlen);
 	if (ret == SOCKET_ERROR)
 	{
@@ -323,6 +369,9 @@ static int UDP_MakeSocketBroadcastCapable (sys_socket_t socketid)
 
 int UDP_Broadcast (sys_socket_t socketid, byte *buf, int len)
 {
+#ifdef __EMSCRIPTEN__
+	return 0;	/* no LAN in a browser */
+#endif
 	int	ret;
 
 	if (socketid != net_broadcastsocket)
@@ -346,6 +395,9 @@ int UDP_Write (sys_socket_t socketid, byte *buf, int len, struct qsockaddr *addr
 {
 	int	ret;
 
+#ifdef __EMSCRIPTEN__
+	return vnet_sendto (socketid, ntohs (((struct sockaddr_in *)addr)->sin_port), buf, len) < 0 ? 0 : len;
+#endif
 	ret = sendto (socketid, buf, len, 0, (struct sockaddr *)addr,
 							sizeof(struct qsockaddr));
 	if (ret == SOCKET_ERROR)
@@ -391,6 +443,10 @@ int UDP_StringToAddr (const char *string, struct qsockaddr *addr)
 
 int UDP_GetSocketAddr (sys_socket_t socketid, struct qsockaddr *addr)
 {
+#ifdef __EMSCRIPTEN__
+	Web_Addr (addr, vnet_port (socketid));
+	return 0;
+#endif
 	socklen_t addrlen = sizeof(struct qsockaddr);
 	in_addr_t a;
 

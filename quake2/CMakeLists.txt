@@ -493,6 +493,7 @@ set(Client-Source
 	${SERVER_SRC_DIR}/sv_game.c
 	${SERVER_SRC_DIR}/sv_init.c
 	${SERVER_SRC_DIR}/sv_main.c
+	${SERVER_SRC_DIR}/sv_chosen.c
 	${SERVER_SRC_DIR}/sv_save.c
 	${SERVER_SRC_DIR}/sv_send.c
 	${SERVER_SRC_DIR}/sv_user.c
@@ -573,6 +574,7 @@ set(Server-Source
 	${SERVER_SRC_DIR}/sv_game.c
 	${SERVER_SRC_DIR}/sv_init.c
 	${SERVER_SRC_DIR}/sv_main.c
+	${SERVER_SRC_DIR}/sv_chosen.c
 	${SERVER_SRC_DIR}/sv_save.c
 	${SERVER_SRC_DIR}/sv_send.c
 	${SERVER_SRC_DIR}/sv_user.c

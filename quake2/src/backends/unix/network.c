@@ -655,27 +655,29 @@ NET_SendPacket(netsrc_t sock, int length, void *data, netadr_t to)
 	int net_socket;
 	int addr_size = sizeof(struct sockaddr_in);
 
+#ifdef __EMSCRIPTEN__
+	if (to.type != NA_LOOPBACK)
+	{
+		if (web_sockets[sock] < 0)
+		{
+			NET_WebOpen();
+		}
+
+		if (web_sockets[sock] >= 0)
+		{
+			vnet_sendto(web_sockets[sock], BigShort(to.port), data, length);
+		}
+
+		return;
+	}
+#endif
+
 	switch (to.type)
 	{
 		case NA_LOOPBACK:
 			NET_SendLoopPacket(sock, length, data, to);
 			return;
 			break;
-
-#ifdef __EMSCRIPTEN__
-		default:
-			if (web_sockets[sock] < 0)
-			{
-				NET_WebOpen();
-			}
-
-			if (web_sockets[sock] >= 0)
-			{
-				vnet_sendto(web_sockets[sock], BigShort(to.port), data, length);
-			}
-
-			return;
-#endif
 
 		case NA_BROADCAST:
 		case NA_IP:

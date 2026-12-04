@@ -189,6 +189,8 @@ endif()
 if (SDL3_SUPPORT)
 	find_package(SDL3 REQUIRED)
 	add_definitions(-DUSE_SDL3)
+elseif(EMSCRIPTEN)
+	# Quake 2 Chosen, web version: Emscripten's SDL2 (web/q2-emscripten.cmake)
 else()
 	find_package(SDL2 REQUIRED)
 	list(APPEND yquake2IncludeDirectories "${SDL2_INCLUDE_DIR}/..")
@@ -773,6 +775,14 @@ endif()
 
 # Quake 2 Chosen: the relay client and lobbies (C++, common/chosen, MIT license)
 add_library(chosen STATIC ${CMAKE_SOURCE_DIR}/../common/chosen/chosen_online.cpp ${CMAKE_SOURCE_DIR}/../common/chosen/netrelay.cpp)
+if(EMSCRIPTEN)
+	target_sources(chosen PRIVATE ${CMAKE_SOURCE_DIR}/../common/chosen/webnet.cpp)
+	# the page's launcher (common/web) loads it; game.so and ref_soft.so are side modules it dlopen()s
+	target_link_options(quake2 PRIVATE -sMAIN_MODULE=1 -sUSE_SDL=2 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=134217728
+		-sSTACK_SIZE=1048576 -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=yquake2 -sENVIRONMENT=web -sFORCE_FILESYSTEM=1
+		"-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,addRunDependency,removeRunDependency" -lidbfs.js -lwebsocket.js)
+	set_target_properties(quake2 PROPERTIES SUFFIX ".js")
+endif()
 set_target_properties(chosen PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON POSITION_INDEPENDENT_CODE ON)
 find_package(Threads REQUIRED)
 target_link_libraries(chosen PRIVATE Threads::Threads)

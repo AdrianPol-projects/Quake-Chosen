@@ -33,6 +33,29 @@ make -C quake1/Quake -f Makefile.emscripten -j4 CC=emcc GL4ES="$GL4ES"
 sh common/web/build-site.sh "$OUT/quake1" web/quake1.js "$VERSION" - \
     quake1/Quake/quakespasm.js quake1/Quake/quakespasm.wasm quake1/Quake/quakespasm.pak
 
+# ---- Quake II (Yamagi; game and renderer as WebAssembly side modules, web/q2-emscripten.cmake) ----
+Q2OPT="-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_PROJECT_INCLUDE=$ROOT/web/q2-emscripten.cmake"
+emcmake cmake -S quake2 -B build/q2web $Q2OPT -DSDL3_SUPPORT=OFF -DCURL_SUPPORT=OFF -DOPENAL_SUPPORT=OFF     -DGL1_RENDERER=OFF -DGL3_RENDERER=OFF -DGLES3_RENDERER=OFF -DSOFT_RENDERER=ON
+cmake --build build/q2web --target quake2 game ref_soft
+emcmake cmake -S quake2-3zb2 -B build/3zb2web $Q2OPT
+cmake --build build/3zb2web
+Q2=build/q2web/release
+mkdir -p build/q2extra
+cp "$(find build/3zb2web -name game.so | head -1)" build/q2extra/3zb2-game.so
+JS=build/quake2.js
+cp web/quake2.js "$JS"
+# the bot game and its files (3zb2: assets.zip, routes in chdtm/chctf) next to the page, one by one
+(cd build/q2extra && unzip -q -o "$ROOT/quake2-3zb2/misc/assets.zip")
+LIST="{ url: '3zb2-game.so', path: '/quake2/3zb2/game.so' }"
+for f in $(cd build/q2extra && find 3zb2 -type f) $(cd quake2-3zb2/misc && find chdtm chctf -type f) 3ZBMaps.lst; do
+    case "$f" in 3zb2/*) src=build/q2extra/$f; dst=${f#3zb2/};; *) src=quake2-3zb2/misc/$f; dst=$f;; esac
+    flat=3zb2-$(echo "$dst" | tr '/' '-')
+    cp "$src" "build/q2extra/$flat"
+    LIST="$LIST, { url: '$flat', path: '/quake2/3zb2/$dst' }"
+done
+echo "window.CHOSEN_GAME.extra = window.CHOSEN_GAME.extra.concat([$LIST]);" >> "$JS"
+sh common/web/build-site.sh "$OUT/quake2" "$JS" "$VERSION" -     "$Q2/quake2.js" "$Q2/quake2.wasm" "$Q2/ref_soft.so" "$Q2/baseq2/game.so" build/q2extra/3zb2-*
+
 # ---- the page that picks the game, and the zip ----
 cp web/index.html "$OUT/index.html"
 ZIP=$ROOT/QuakeChosen-$VERSION-web.zip

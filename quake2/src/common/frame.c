@@ -164,9 +164,31 @@ Qcommon_Buildstring(void)
 	printf("Architecture: %s\n", YQ2ARCH);
 }
 
+#ifdef __EMSCRIPTEN__
+/* Quake 2 Chosen, web version: the browser calls a frame at a time (no endless loop) */
+#include <emscripten.h>
+
+static long long web_oldtime;
+
+static void
+Qcommon_WebFrame(void)
+{
+	long long newtime = Sys_Microseconds();
+
+	curtime = (int)(newtime / 1000ll);
+	Qcommon_Frame(newtime - web_oldtime);
+	web_oldtime = newtime;
+}
+#endif
+
 static void
 Qcommon_Mainloop(void)
 {
+#ifdef __EMSCRIPTEN__
+	web_oldtime = Sys_Microseconds();
+	emscripten_set_main_loop(Qcommon_WebFrame, 0, 1);
+	return;
+#endif
 	long long newtime;
 	long long oldtime = Sys_Microseconds();
 

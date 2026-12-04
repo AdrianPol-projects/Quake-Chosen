@@ -46,6 +46,14 @@ online_key KEY                  its key; online_password PW for a private lobby
 The game's UDP traffic travels through the relay (NotBlood Chosen's `server/`, see its SERVER.md), so
 the host needs no open ports. People can join while the game runs.
 
+## In a web browser
+
+Every Quake Chosen server (the relay) serves the three games at `/play/`: Quake (QuakeSpasm on WebGL
+through gl4es), Quake II (Yamagi Quake II, software renderer; the game code and the renderer are
+WebAssembly side modules, the 3zb2 bots included) and Quake III Arena (ioquake3's own web build). Pick your
+game files once; they stay in the browser, nothing is uploaded. Online lobbies go through the server's
+WebSocket. Built by `scripts/build-web.sh` (Emscripten).
+
 ## Co-op saves
 
 - **Quake:** in a co-op network game SAVE (the menu or `save name`) writes `name.coop` with the map and

@@ -512,6 +512,69 @@ NET_SendLoopPacket(netsrc_t sock, int length, void *data, netadr_t to)
 	loop->msgs[i].datalen = length;
 }
 
+#ifdef __EMSCRIPTEN__
+/*
+Quake 2 Chosen, web version: browsers can't send UDP. The game's datagrams go to the in-page virtual
+UDP of common/chosen/webnet.cpp instead, where the relay tunnel (netrelay.cpp, a WebSocket) picks them
+up: every address is 127.0.0.1, only the port counts.
+*/
+#include "../../../../common/chosen/webnet.h"
+
+static int web_sockets[2] = { -1, -1 };
+
+static void
+NET_WebOpen(void)
+{
+	cvar_t *port = Cvar_Get("port", va("%i", PORT_SERVER), CVAR_NOSET);
+
+	if (web_sockets[NS_SERVER] < 0 && (web_sockets[NS_SERVER] = vnet_socket()) >= 0)
+	{
+		int i;
+
+		for (i = 0; i < 10; i++)
+		{
+			if (vnet_bind(web_sockets[NS_SERVER], (int)port->value + i) == 0)
+			{
+				Cvar_FullSet("port", va("%i", (int)port->value + i), CVAR_NOSET);
+				break;
+			}
+		}
+	}
+
+	if (web_sockets[NS_CLIENT] < 0 && (web_sockets[NS_CLIENT] = vnet_socket()) >= 0)
+	{
+		vnet_bind(web_sockets[NS_CLIENT], 0);
+	}
+}
+
+static qboolean
+NET_WebGet(netsrc_t sock, netadr_t *net_from, sizebuf_t *net_message)
+{
+	uint16_t fromport;
+	int n;
+
+	if (web_sockets[sock] < 0)
+	{
+		return false;
+	}
+
+	n = vnet_recvfrom(web_sockets[sock], &fromport, net_message->data, net_message->maxsize);
+
+	if (n <= 0 || n >= net_message->maxsize)
+	{
+		return false;
+	}
+
+	memset(net_from, 0, sizeof(*net_from));
+	net_from->type = NA_IP;
+	net_from->ip[0] = 127;
+	net_from->ip[3] = 1;
+	net_from->port = BigShort(fromport);
+	net_message->cursize = n;
+	return true;
+}
+#endif
+
 qboolean
 NET_GetPacket(netsrc_t sock, netadr_t *net_from, sizebuf_t *net_message)
 {
@@ -526,6 +589,10 @@ NET_GetPacket(netsrc_t sock, netadr_t *net_from, sizebuf_t *net_message)
 	{
 		return true;
 	}
+
+#ifdef __EMSCRIPTEN__
+	return NET_WebGet(sock, net_from, net_message);
+#endif
 
 	for (protocol = 0; protocol < 3; protocol++)
 	{
@@ -594,6 +661,21 @@ NET_SendPacket(netsrc_t sock, int length, void *data, netadr_t to)
 			NET_SendLoopPacket(sock, length, data, to);
 			return;
 			break;
+
+#ifdef __EMSCRIPTEN__
+		default:
+			if (web_sockets[sock] < 0)
+			{
+				NET_WebOpen();
+			}
+
+			if (web_sockets[sock] >= 0)
+			{
+				vnet_sendto(web_sockets[sock], BigShort(to.port), data, length);
+			}
+
+			return;
+#endif
 
 		case NA_BROADCAST:
 		case NA_IP:
@@ -738,6 +820,11 @@ static void
 NET_OpenIP(void)
 {
 	cvar_t *port, *ip;
+
+#ifdef __EMSCRIPTEN__
+	NET_WebOpen();
+	return;
+#endif
 
 	port = Cvar_Get("port", va("%i", PORT_SERVER), CVAR_NOSET);
 	ip = Cvar_Get("ip", "localhost", CVAR_NOSET);
@@ -1007,6 +1094,10 @@ NET_Sleep(int msec)
 	{
 		return; /* we're not a server, just run full speed */
 	}
+
+#ifdef __EMSCRIPTEN__
+	return; /* the browser's frame pacing */
+#endif
 
 	FD_ZERO(&fdset);
 

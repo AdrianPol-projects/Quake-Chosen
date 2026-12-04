@@ -15,7 +15,7 @@ Console:
 #include "../../common/chosen/chosen_online.h"
 
 #define CHOSEN_NAME "Quake Chosen"
-#define CHOSEN_VERSION "1.2"
+#define CHOSEN_VERSION "1.3"
 #define CHOSEN_PUBLIC_SERVER "quake.pi-mole.com"
 
 int chosen_tunnel_port;

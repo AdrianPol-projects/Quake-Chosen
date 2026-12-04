@@ -47,7 +47,7 @@ cp web/quake2.js "$JS"
 # the bot game and its files (3zb2: assets.zip, routes in chdtm/chctf) next to the page, one by one
 (cd build/q2extra && unzip -q -o "$ROOT/quake2-3zb2/misc/assets.zip")
 LIST="{ url: '3zb2-game.so', path: '/quake2/3zb2/game.so' }"
-for f in $(cd build/q2extra && find 3zb2 -type f ! -name "* *") $(cd quake2-3zb2/misc && find chdtm chctf -type f) 3ZBMaps.lst; do
+for f in $(cd build/q2extra && find 3zb2 -type f ! -path "* *") $(cd quake2-3zb2/misc && find chdtm chctf -type f) 3ZBMaps.lst; do
     case "$f" in 3zb2/*) src=build/q2extra/$f; dst=${f#3zb2/};; *) src=quake2-3zb2/misc/$f; dst=$f;; esac
     flat=3zb2-$(echo "$dst" | tr '/' '-')
     cp "$src" "build/q2extra/$flat"

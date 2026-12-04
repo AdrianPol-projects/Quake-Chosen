@@ -15,7 +15,7 @@ Console:
 #include "../../common/chosen/chosen_online.h"
 
 #define CHOSEN_NAME "Quake Chosen"
-#define CHOSEN_VERSION "1.0"
+#define CHOSEN_VERSION "1.2"
 #define CHOSEN_PUBLIC_SERVER "quake.pi-mole.com"
 
 int chosen_tunnel_port;
@@ -51,6 +51,51 @@ static void CHQ_HostStart (const char *map, int maxPlayers, int bots)
 	Cbuf_AddText (va ("disconnect\nmaxplayers %d\ndeathmatch 1\ncoop 0\nbot_quota %d\nmap %s\n", maxPlayers + bots, bots, map));
 }
 
+// the live page's stats (the format of NotBlood Chosen's online.cpp): the host's server
+static void CHQ_JsonString (char **p, char *end, const char *text)
+{
+	*p += q_snprintf (*p, end - *p, "\"");
+	for (; *text && *p < end - 3; text++)
+	{
+		unsigned char c = (unsigned char)*text & 127;	// Quake's colored characters
+		if (c == '"' || c == '\\')
+			*(*p)++ = '\\';
+		if (c >= 32 && c < 127)
+			*(*p)++ = c;
+	}
+	*p += q_snprintf (*p, end - *p, "\"");
+}
+
+static const char *CHQ_Stats (void)
+{
+	static char buf[4096];
+	char *p = buf, *end = buf + sizeof (buf) - 64;
+	int i, first = 1;
+
+	if (!sv.active)
+		return NULL;
+	p += q_snprintf (p, end - p, "{\"v\":1,\"mode\":\"%s\",\"level\":", coop.value ? "Co-op" : "Deathmatch");
+	CHQ_JsonString (&p, end, sv.name);
+	p += q_snprintf (p, end - p, ",\"diff\":\"\",\"players\":[");
+	for (i = 0; i < svs.maxclients && p < end - 300; i++)
+	{
+		client_t *cl = &svs.clients[i];
+		edict_t *e = cl->edict;
+		if (!cl->active || !e)
+			continue;
+		p += q_snprintf (p, end - p, "%s{\"id\":%d,\"name\":", first ? "" : ",", i + 1);
+		first = 0;
+		CHQ_JsonString (&p, end, cl->name);
+		p += q_snprintf (p, end - p,
+			",\"alive\":%d,\"health\":%d,\"armor\":[%d,0,0],\"weapon\":\"\",\"wid\":%d,\"ammo\":%d,\"weapons\":[],\"keys\":[],"
+			"\"items\":[],\"powerups\":[],\"frags\":%d,\"deaths\":0,\"ping\":0,\"x\":%d,\"y\":%d,\"z\":%d,\"ang\":%d}",
+			e->v.health > 0, (int)e->v.health, (int)e->v.armorvalue, (int)e->v.weapon, (int)e->v.currentammo, (int)e->v.frags,
+			(int)e->v.origin[0], (int)e->v.origin[1], (int)e->v.origin[2], ((int)(e->v.angles[1] * 2048 / 360)) & 2047);
+	}
+	q_snprintf (p, end + 60 - p, "],\"enemies\":[]}");
+	return buf;
+}
+
 static void CHQ_ConnectTo (int port)
 {
 	chosen_tunnel_port = port;
@@ -78,7 +123,7 @@ void CH_OnlineInit (void)
 {
 	static const chosen_engine_t engine = {
 		CHOSEN_NAME, CHOSEN_VERSION, CHOSEN_PUBLIC_SERVER, "dm4", 16,
-		CHQ_Print, CHQ_PlayerName, CHQ_GameDir, CHQ_GamePort, CHQ_HostStart, CHQ_ConnectTo, NULL, NULL,
+		CHQ_Print, CHQ_PlayerName, CHQ_GameDir, CHQ_GamePort, CHQ_HostStart, CHQ_ConnectTo, NULL, CHQ_Stats,
 	};
 	static const char *const commands[] = { "online_host", "online_join", "online_list", "online_say", "online_leave",
 		"online_status" };

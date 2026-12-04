@@ -12,10 +12,11 @@ Console:
 */
 
 #include "header/client.h"
+#include "../server/header/server.h"
 #include "../../../common/chosen/chosen_online.h"
 
 #define CHOSEN_NAME "Quake Chosen"
-#define CHOSEN_VERSION "1.0"
+#define CHOSEN_VERSION "1.2"
 #define CHOSEN_PUBLIC_SERVER "quake.pi-mole.com"
 
 static void CHQ_Print(const char *line)
@@ -49,6 +50,53 @@ static void CHQ_HostStart(const char *map, int maxPlayers, int bots)
 		Cbuf_AddText(va("wait; sv spb %d\n", bots));
 }
 
+// the live page's stats (the format of NotBlood Chosen's online.cpp): the host's server
+static void CHQ_JsonString(char **p, char *end, const char *text)
+{
+	*p += Com_sprintf(*p, end - *p, "\"");
+	for (; *text && *p < end - 3; text++)
+	{
+		unsigned char c = (unsigned char)*text & 127;
+		if (c == '"' || c == '\\')
+			*(*p)++ = '\\';
+		if (c >= 32 && c < 127)
+			*(*p)++ = c;
+	}
+	*p += Com_sprintf(*p, end - *p, "\"");
+}
+
+static const char *CHQ_Stats(void)
+{
+	static char buf[4096];
+	char *p = buf, *end = buf + sizeof(buf) - 64;
+	int i, first = 1;
+
+	if (sv.state != ss_game || !ge)
+		return NULL;
+	p += Com_sprintf(p, end - p, "{\"v\":1,\"mode\":\"%s\",\"level\":", Cvar_VariableValue("coop") ? "Co-op" : "Deathmatch");
+	CHQ_JsonString(&p, end, sv.name);
+	p += Com_sprintf(p, end - p, ",\"diff\":\"\",\"players\":[");
+	for (i = 0; i < (int)maxclients->value && p < end - 300; i++)
+	{
+		client_t *cl = &svs.clients[i];
+		edict_t *e = EDICT_NUM(i + 1);
+		player_state_t *ps;
+		if (cl->state != cs_spawned || !e->client)
+			continue;
+		ps = &e->client->ps;
+		p += Com_sprintf(p, end - p, "%s{\"id\":%d,\"name\":", first ? "" : ",", i + 1);
+		first = 0;
+		CHQ_JsonString(&p, end, cl->name);
+		p += Com_sprintf(p, end - p,
+			",\"alive\":%d,\"health\":%d,\"armor\":[0,0,0],\"weapon\":\"\",\"wid\":0,\"ammo\":0,\"weapons\":[],\"keys\":[],"
+			"\"items\":[],\"powerups\":[],\"frags\":%d,\"deaths\":0,\"ping\":%d,\"x\":%d,\"y\":%d,\"z\":%d,\"ang\":%d}",
+			ps->stats[STAT_HEALTH] > 0, ps->stats[STAT_HEALTH], ps->stats[STAT_FRAGS], cl->ping, ps->pmove.origin[0] / 8,
+			ps->pmove.origin[1] / 8, ps->pmove.origin[2] / 8, ((int)(ps->viewangles[YAW] * 2048 / 360)) & 2047);
+	}
+	Com_sprintf(p, end + 60 - p, "],\"enemies\":[]}");
+	return buf;
+}
+
 static void CHQ_ConnectTo(int port)
 {
 	Cbuf_AddText(va("connect 127.0.0.1:%d\n", port));
@@ -73,7 +121,7 @@ void CL_Chosen_Init(void)
 {
 	static const chosen_engine_t engine = {
 		CHOSEN_NAME, CHOSEN_VERSION, CHOSEN_PUBLIC_SERVER, "q2dm1", 64,
-		CHQ_Print, CHQ_PlayerName, CHQ_GameDir, CHQ_GamePort, CHQ_HostStart, CHQ_ConnectTo, NULL, NULL,
+		CHQ_Print, CHQ_PlayerName, CHQ_GameDir, CHQ_GamePort, CHQ_HostStart, CHQ_ConnectTo, NULL, CHQ_Stats,
 	};
 	static const char *const commands[] = { "online_host", "online_join", "online_list", "online_say", "online_leave",
 		"online_status" };

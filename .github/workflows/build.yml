@@ -12,30 +12,18 @@ permissions:
   contents: read
 
 jobs:
-  linux:
-    name: Linux x86_64
+  # Windows first for now; on Linux only the lobby test (a real relay, a host and a player)
+  lobby-test:
+    name: Lobby test
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Prerequisites
+      - name: Test
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential ninja-build unzip zip libsdl2-dev \
-            libgl1-mesa-dev libopenal-dev libcurl4-openssl-dev libmad0-dev libvorbis-dev
-      - name: Build
-        run: sh scripts/build.sh
-      - name: Lobby test (a real relay, a host and a player)
-        run: |
-          sudo apt-get install -y python3-aiohttp
+          sudo apt-get install -y python3-aiohttp g++
           git clone -q --depth 1 https://github.com/AdrianPol-projects/NotBlood-Chosen.git /tmp/nb
           RELAY=/tmp/nb/server/relay.py sh common/chosen/test/run_test.sh
-      - name: Package
-        run: tar -C out -czf QuakeChosen-linux-x64.tar.gz QuakeChosen
-      - uses: actions/upload-artifact@v4
-        with:
-          name: quake-chosen-linux-x64
-          path: QuakeChosen-linux-x64.tar.gz
-          if-no-files-found: error
 
   windows:
     name: Windows x64
@@ -69,7 +57,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux]
+    needs: [windows, lobby-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write

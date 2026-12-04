@@ -59,7 +59,7 @@ the host needs no open ports. People can join while the game runs.
 - **Quake III:** `addbot NAME SKILL` or `bot_minplayers N`; `online_host` with bots sets
   `bot_minplayers`, so bots leave as people come.
 
-> **Status: test builds** (Windows x64, Linux x86_64) from `.github/workflows/build.yml`
+> **Status: test builds** (Windows x64 for now) from `.github/workflows/build.yml`
 > (`scripts/build.sh`); versions are on [Releases](https://github.com/AdrianPol-projects/Quake-Chosen/releases).
 > The lobby code is tested against a real relay on every build; the Quake 1 bots ran on a headless
 > server; nothing has been played online between two machines yet.
@@ -67,8 +67,7 @@ the host needs no open ports. People can join while the game runs.
 ## Next
 
 1. Play it: online games with bots between two machines, in all three.
-2. Dashboard: the hosts' scores and positions on the live page (only the lobbies show now).
-3. Android.
+2. Android and the web version.
 
 ## Licenses
 

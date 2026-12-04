@@ -46,6 +46,26 @@ online_key KEY                  its key; online_password PW for a private lobby
 The game's UDP traffic travels through the relay (NotBlood Chosen's `server/`, see its SERVER.md), so
 the host needs no open ports. People can join while the game runs.
 
+## Public online lobbies
+
+Anybody can play online, with no account, no key and no port forwarding: the public server
+**[quake.pi-mole.com](https://quake.pi-mole.com/)** keeps a list of lobbies that everyone sees and can join. Desktop and browser players play
+together (everybody needs the same version).
+
+- **Host a lobby:** the game's ONLINE menu (see above), or the console: `online_host "name" [map] [players] [bots]`. In a web browser: open **https://quake.pi-mole.com/play/** and choose Quake, Quake II or Quake III, pick your game files once
+  (they stay in the browser), then host the same way.
+- **Join a lobby:** the ONLINE menu's lobby list, or the console: `online_list`, then `online_join "name"`. Or open **https://quake.pi-mole.com/**, the live page with every lobby, and click
+  **Join in browser** under one: the game starts in the browser and goes straight into that lobby.
+- **Lobby settings** (the host):
+  - **Password** (optional): makes the lobby private: only players who type the same password get in.
+  - **Join during game:** *anybody* can join the running game, *the host lets them in* (each player waits until
+    you answer: `online_allow` / `online_deny` in the console), or *locked* (nobody new gets in).
+    Console: `online_join_policy open|ask|closed`; password: `online_password PW`.
+- **Limits:** the server is a small Raspberry Pi, so it runs at most **4 public lobbies of this game at once**
+  (and a limited number of players). When they are all taken, a new lobby says the server is busy: try again later.
+  Whoever has the server's **key** (`online_key KEY`) can always host and connect, even when the public slots are full.
+
+
 ## In a web browser
 
 Every Quake Chosen server (the relay) serves the three games at `/play/`: Quake (QuakeSpasm on WebGL

@@ -15,7 +15,7 @@ Console:
 #include "../../common/chosen/chosen_online.h"
 
 #define CHOSEN_NAME "Quake Chosen"
-#define CHOSEN_VERSION "1.3"
+#define CHOSEN_VERSION "1.4"
 #define CHOSEN_PUBLIC_SERVER "quake.pi-mole.com"
 
 int chosen_tunnel_port;
@@ -126,7 +126,7 @@ void CH_OnlineInit (void)
 		CHQ_Print, CHQ_PlayerName, CHQ_GameDir, CHQ_GamePort, CHQ_HostStart, CHQ_ConnectTo, NULL, CHQ_Stats,
 	};
 	static const char *const commands[] = { "online_host", "online_join", "online_list", "online_say", "online_leave",
-		"online_status" };
+		"online_status", "online_join_policy", "online_allow", "online_deny" };
 	int i;
 
 	Chosen_Init (&engine);

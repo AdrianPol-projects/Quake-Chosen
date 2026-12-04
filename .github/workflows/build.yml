@@ -72,8 +72,9 @@ jobs:
           OUT=build/q3web/Release
           ls -la $OUT $OUT/baseq3/vm || true
           (cd $OUT/baseq3 && zip -q ../zz-quake3-chosen-ui.pk3 vm/ui.qvm)
-          VERSION=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"//p' quake3/code/client/cl_chosen.c)
-          sh common/web/build-site.sh "$PWD/out/web" web/quake3.js "$VERSION" "$PWD/QuakeChosen-$VERSION-web.zip"             $OUT/ioquake3.js $OUT/ioquake3.wasm $OUT/zz-quake3-chosen-ui.pk3
+          VERSION=$(sed -n 's/#define CHOSEN_VERSION "\(.*\)"/\1/p' quake3/code/client/cl_chosen.c)
+          sh common/web/build-site.sh "$PWD/out/web" web/quake3.js "$VERSION" "$PWD/QuakeChosen-$VERSION-web.zip" \
+            $OUT/ioquake3.js $OUT/ioquake3.wasm $OUT/zz-quake3-chosen-ui.pk3
       - uses: actions/upload-artifact@v4
         with:
           name: quake-chosen-web

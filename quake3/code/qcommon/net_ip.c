@@ -358,6 +358,69 @@ static void Sys_SockaddrToString(char *dest, int destlen, struct sockaddr *input
 		*dest = '\0';
 }
 
+#ifdef __EMSCRIPTEN__
+/*
+Quake 3 Chosen, web version: browsers can't send UDP. The game's datagrams go to the in-page virtual
+UDP of common/chosen/webnet.cpp instead, where the relay tunnel (netrelay.cpp, a WebSocket) picks them
+up: every address is 127.0.0.1, only the port counts.
+*/
+#include "../../../common/chosen/webnet.h"
+
+static int web_socket = -1;
+
+static void NET_WebOpen( void ) {
+	int i;
+	if ( web_socket >= 0 )
+		return;
+	web_socket = vnet_socket();
+	for ( i = 0; i < 10 && web_socket >= 0; i++ ) {
+		if ( vnet_bind( web_socket, net_port->integer + i ) == 0 ) {
+			Cvar_SetValue( "net_port", net_port->integer + i );
+			Com_Printf( "Opened the web socket on port %d\n", net_port->integer );
+			return;
+		}
+	}
+	Com_Printf( "WARNING: no free port for the web socket\n" );
+}
+
+static void NET_WebSend( int length, const void *data, netadr_t to ) {
+	if ( web_socket < 0 )
+		NET_WebOpen();
+	if ( web_socket >= 0 )
+		vnet_sendto( web_socket, BigShort( to.port ), data, length );
+}
+
+// the datagrams that arrived: to the server or the client, like NET_Event
+static void NET_WebPoll( void ) {
+	static byte bufData[MAX_MSGLEN + 1];
+	msg_t netmsg;
+	netadr_t from;
+	uint16_t fromport;
+	int n;
+
+	if ( web_socket < 0 )
+		return;
+	for ( ;; ) {
+		MSG_Init( &netmsg, bufData, sizeof( bufData ) );
+		n = vnet_recvfrom( web_socket, &fromport, netmsg.data, netmsg.maxsize );
+		if ( n <= 0 )
+			break;
+		netmsg.readcount = 0;
+		netmsg.cursize = n;
+		Com_Memset( &from, 0, sizeof( from ) );
+		from.type = NA_IP;
+		from.ip[0] = 127;
+		from.ip[3] = 1;
+		from.port = BigShort( fromport );
+		if ( com_sv_running->integer )
+			Com_RunAndTimeServerPacket( &from, &netmsg );
+		else
+			CL_PacketEvent( from, &netmsg );
+	}
+}
+#endif
+
+
 /*
 =============
 Sys_StringToAdr
@@ -648,6 +711,10 @@ Sys_SendPacket
 ==================
 */
 void Sys_SendPacket( int length, const void *data, netadr_t to ) {
+#ifdef __EMSCRIPTEN__
+	NET_WebSend( length, data, to );
+	return;
+#endif
 	int				ret = SOCKET_ERROR;
 	struct sockaddr_storage	addr;
 
@@ -1360,6 +1427,11 @@ void NET_OpenIP( void ) {
 	int		port;
 	int		port6;
 
+#ifdef __EMSCRIPTEN__
+	NET_WebOpen();
+	return;
+#endif
+
 	port = net_port->integer;
 	port6 = net_port6->integer;
 
@@ -1665,6 +1737,12 @@ void NET_Sleep(int msec)
 	fd_set fdr;
 	int retval;
 	SOCKET highestfd = INVALID_SOCKET;
+
+#ifdef __EMSCRIPTEN__
+	// the browser's main loop does the waiting
+	NET_WebPoll();
+	return;
+#endif
 
 	if(msec < 0)
 		msec = 0;

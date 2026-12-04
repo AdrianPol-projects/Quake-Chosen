@@ -81,7 +81,8 @@ add_executable(${CLIENT_BINARY} ${CLIENT_EXECUTABLE_OPTIONS} ${CLIENT_BINARY_SOU
 
 # Quake 3 Chosen: the relay client and lobbies (C++, common/chosen, MIT license)
 enable_language(CXX)
-add_library(chosen STATIC ${CMAKE_SOURCE_DIR}/../common/chosen/chosen_online.cpp ${CMAKE_SOURCE_DIR}/../common/chosen/netrelay.cpp)
+add_library(chosen STATIC ${CMAKE_SOURCE_DIR}/../common/chosen/chosen_online.cpp ${CMAKE_SOURCE_DIR}/../common/chosen/netrelay.cpp
+    ${CMAKE_SOURCE_DIR}/../common/chosen/webnet.cpp)
 set_target_properties(chosen PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 find_package(Threads REQUIRED)
 target_link_libraries(chosen PRIVATE Threads::Threads)
